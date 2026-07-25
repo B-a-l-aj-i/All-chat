@@ -6,7 +6,22 @@ export interface JoinRoomInput {
   user_id: string;
 }
 
-export async function joinRoom(data: JoinRoomInput) {
+export interface JoinRoomResponse {
+  id: string;
+  room_name: string;
+  description: string | null;
+  owner_id: string | null;
+}
+
+interface ApiResponse<T> {
+  data: T;
+  error?: {
+    code: string;
+    message: string;
+  };
+}
+
+export async function joinRoom(data: JoinRoomInput): Promise<JoinRoomResponse> {
   const res = await fetch(`${API_URL}/join-room`, {
     method: "POST",
     headers: {
@@ -15,11 +30,11 @@ export async function joinRoom(data: JoinRoomInput) {
     body: JSON.stringify(data),
   });
 
-  const result = await res.json();
+  const result: ApiResponse<JoinRoomResponse> = await res.json();
 
   if (!res.ok) {
-    throw new Error(result.error ?? "Could not join room");
+    throw new Error(result.error?.message ?? "Could not join room");
   }
 
-  return result;
+  return result.data;
 }

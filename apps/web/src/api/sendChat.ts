@@ -6,7 +6,23 @@ export interface SendChatInput {
   text: string;
 }
 
-export async function sendChat(data: SendChatInput) {
+export interface SendChatResponse {
+  id: string;
+  room_id: string;
+  user_id: string;
+  text: string;
+  created_at: string;
+}
+
+interface ApiResponse<T> {
+  data: T;
+  error?: {
+    code: string;
+    message: string;
+  };
+}
+
+export async function sendChat(data: SendChatInput): Promise<SendChatResponse> {
   const res = await fetch(`${API_URL}/chats`, {
     method: "POST",
     headers: {
@@ -15,11 +31,11 @@ export async function sendChat(data: SendChatInput) {
     body: JSON.stringify(data),
   });
 
-  const result = await res.json();
+  const result: ApiResponse<SendChatResponse> = await res.json();
 
   if (!res.ok) {
-    throw new Error(result.error ?? "Could not send message");
+    throw new Error(result.error?.message ?? "Could not send message");
   }
 
-  return result;
+  return result.data;
 }

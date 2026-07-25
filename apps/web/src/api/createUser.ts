@@ -8,6 +8,14 @@ export interface AnonymousUser {
   is_anonymous: boolean;
 }
 
+interface ApiResponse<T> {
+  data: T;
+  error?: {
+    code: string;
+    message: string;
+  };
+}
+
 // First visit: ask the server to mint an anonymous user, then remember its id.
 // Return visits: the id is already in localStorage, so we skip the request —
 // this guard is what stops a duplicate user row being created every visit.
@@ -22,12 +30,12 @@ export async function getOrCreateUser(): Promise<string> {
     },
   });
 
-  const result: AnonymousUser = await res.json();
+  const result: ApiResponse<AnonymousUser> = await res.json();
 
   if (!res.ok) {
-    throw new Error((result as { error?: string }).error ?? "Could not create user");
+    throw new Error(result.error?.message ?? "Could not create user");
   }
 
-  localStorage.setItem(USER_ID_KEY, result.id);
-  return result.id;
+  localStorage.setItem(USER_ID_KEY, result.data.id);
+  return result.data.id;
 }

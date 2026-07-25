@@ -7,15 +7,23 @@ export interface Room {
   owner_id: string | null;
 }
 
+interface ApiResponse<T> {
+  data: T;
+  error?: {
+    code: string;
+    message: string;
+  };
+}
+
 export async function getMyRooms(userId: string): Promise<Room[]> {
   const res = await fetch(
     `${API_URL}/my-rooms?userId=${encodeURIComponent(userId)}`,
   );
-  const result = await res.json();
+  const result: ApiResponse<Room[]> = await res.json();
 
   if (!res.ok) {
-    throw new Error(result.error ?? "Could not load rooms");
+    throw new Error(result.error?.message ?? "Could not load rooms");
   }
 
-  return result;
+  return result.data;
 }

@@ -7,7 +7,22 @@ export interface CreateRoomInput {
   owner_id: string;
 }
 
-export async function createRoom(data: CreateRoomInput) {
+export interface RoomResponse {
+  id: string;
+  room_name: string;
+  description: string | null;
+  owner_id: string | null;
+}
+
+interface ApiResponse<T> {
+  data: T;
+  error?: {
+    code: string;
+    message: string;
+  };
+}
+
+export async function createRoom(data: CreateRoomInput): Promise<RoomResponse> {
   const res = await fetch(`${API_URL}/create-room`, {
     method: "POST",
     headers: {
@@ -16,11 +31,11 @@ export async function createRoom(data: CreateRoomInput) {
     body: JSON.stringify(data),
   });
 
-  const result = await res.json();
+  const result: ApiResponse<RoomResponse> = await res.json();
 
   if (!res.ok) {
-    throw new Error(result.message);
+    throw new Error(result.error?.message ?? "Could not create room");
   }
 
-  return result;
+  return result.data;
 }
