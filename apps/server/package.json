@@ -14,6 +14,7 @@
     "@ai-sdk/google": "^4.0.7",
     "@all-chat/db": "workspace:*",
     "@all-chat/env": "workspace:*",
+    "@libsql/client": "0.17.4",
     "ai": "catalog:",
     "anonymous-names": "^0.0.10",
     "cors": "^2.8.6",

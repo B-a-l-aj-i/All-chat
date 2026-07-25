@@ -5,5 +5,7 @@ export default defineConfig({
   format: "esm",
   outDir: "./dist",
   clean: true,
-  noExternal: [/@all-chat\/.*/],
+  deps: {
+    alwaysBundle: [/@all-chat\/.*/],
+  },
 });
