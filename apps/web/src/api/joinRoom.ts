@@ -21,6 +21,16 @@ interface ApiResponse<T> {
   };
 }
 
+export class JoinRoomApiError extends Error {
+  constructor(
+    message: string,
+    public readonly code?: string,
+  ) {
+    super(message);
+    this.name = "JoinRoomApiError";
+  }
+}
+
 export async function joinRoom(data: JoinRoomInput): Promise<JoinRoomResponse> {
   const res = await fetch(`${API_URL}/join-room`, {
     method: "POST",
@@ -33,7 +43,10 @@ export async function joinRoom(data: JoinRoomInput): Promise<JoinRoomResponse> {
   const result: ApiResponse<JoinRoomResponse> = await res.json();
 
   if (!res.ok) {
-    throw new Error(result.error?.message ?? "Could not join room");
+    throw new JoinRoomApiError(
+      result.error?.message ?? "Could not join room",
+      result.error?.code,
+    );
   }
 
   return result.data;

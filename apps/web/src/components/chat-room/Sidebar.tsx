@@ -7,13 +7,13 @@ import { RoomActions } from "./RoomActions";
 export function Sidebar({
   rooms,
   isLoading,
-  selectedId,
+  selectedRoomName,
   onSelect,
 }: {
   rooms: Room[];
   isLoading: boolean;
-  selectedId: string | null;
-  onSelect: (id: string) => void;
+  selectedRoomName: string | null;
+  onSelect?: (roomName: string) => void;
 }) {
   return (
     <aside className="w-[320px] shrink-0 h-full">
@@ -27,7 +27,7 @@ export function Sidebar({
             </div>
 
             <div className="col-start-2 row-start-1 row-end-[span_2] self-start justify-self-end">
-              <RoomActions />
+              <RoomActions onRoomReady={onSelect} />
             </div>
           </div>
           <div className="col-start-[span_2] col-end-[span_2] mt-4 w-full">
@@ -62,8 +62,8 @@ export function Sidebar({
                 key={room.id}
                 name={room.room_name}
                 description={room.description}
-                active={room.id === selectedId}
-                onClick={() => onSelect(room.id)}
+                active={room.room_name === selectedRoomName}
+                onClick={() => onSelect?.(room.room_name)}
               />
             ))
           )}

@@ -3,7 +3,7 @@ import { db } from "@all-chat/db";
 import { room } from "@all-chat/db/schema/room";
 import { roomMembers } from "@all-chat/db/schema/roomMembers";
 import { user } from "@all-chat/db/schema/user";
-import { eq, inArray, or } from "drizzle-orm";
+import { and, eq, inArray, or } from "drizzle-orm";
 import {
   createRoomHandler,
   joinRoomHandler,
@@ -91,6 +91,16 @@ app.post(
         .where(eq(room.room_name, roomName))
         .limit(1);
       return rows[0] ?? null;
+    },
+    async isRoomMember(roomId, userId) {
+      const rows = await db
+        .select({ room_id: roomMembers.room_id })
+        .from(roomMembers)
+        .where(
+          and(eq(roomMembers.room_id, roomId), eq(roomMembers.user_id, userId)),
+        )
+        .limit(1);
+      return !!rows[0];
     },
     async addRoomMember(roomId, userId) {
       await db

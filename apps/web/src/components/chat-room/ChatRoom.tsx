@@ -10,15 +10,24 @@ import { Sidebar } from "./Sidebar";
 import { formatTime } from "./formatTime";
 import type { Message } from "./types";
 
-export default function ChatRoom({ onLeave }: { onLeave?: () => void }) {
+export default function ChatRoom({
+  onLeave,
+  selectedRoomName,
+  onRoomNameChange,
+}: {
+  onLeave?: () => void;
+  selectedRoomName?: string;
+  onRoomNameChange?: (roomName: string) => void;
+}) {
   const { data: rooms = [], isLoading: isRoomsLoading } = useMyRooms();
   const queryClient = useQueryClient();
 
-  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  const selectedRoom = rooms.find((room) => room.id === selectedId) ?? null;
+  const selectedRoom =
+    rooms.find((room) => room.room_name === selectedRoomName) ?? null;
+  const selectedId = selectedRoom?.id ?? null;
 
   const { data: chats = [], isLoading: isChatsLoading } = useChats(selectedId);
   const sendChat = useSendChat();
@@ -44,12 +53,14 @@ export default function ChatRoom({ onLeave }: { onLeave?: () => void }) {
     [chats, selectedRoom],
   );
 
-  // Default to the first room once the list loads.
+  // Keep the URL-backed room selection valid after the room list loads or refreshes.
   useEffect(() => {
-    if (!selectedId && rooms.length > 0) {
-      setSelectedId(rooms[0].id);
+    if (rooms.length === 0 || selectedRoomName || selectedRoom) {
+      return;
     }
-  }, [rooms, selectedId]);
+
+    onRoomNameChange?.(rooms[0].room_name);
+  }, [rooms, selectedRoomName, selectedRoom, onRoomNameChange]);
 
   // Join the selected room's socket channel. A live "message" from another
   // member just invalidates the query so history refetches (DB = source of
@@ -90,8 +101,8 @@ export default function ChatRoom({ onLeave }: { onLeave?: () => void }) {
         <Sidebar
           rooms={rooms}
           isLoading={isRoomsLoading}
-          selectedId={selectedId}
-          onSelect={setSelectedId}
+          selectedRoomName={selectedRoom?.room_name ?? null}
+          onSelect={onRoomNameChange}
         />
         <Conversation
           title={selectedRoom?.room_name ?? "Select a room"}

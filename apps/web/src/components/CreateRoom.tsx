@@ -1,4 +1,5 @@
 import { useCreateRoom } from "@/hooks/useCreateRoom";
+import type { RoomResponse } from "@/api/createRoom";
 import { Button } from "@all-chat/ui/components/button";
 import {
   Dialog,
@@ -14,33 +15,56 @@ import { Input } from "@all-chat/ui/components/input";
 import { Label } from "@all-chat/ui/components/label";
 import { USER_ID } from "../constant";
 import { CirclePlus } from "lucide-react";
-import type { ReactElement } from "react";
+import { useState, type ReactElement } from "react";
 
 export default function CreateRoom({
   showIcon = false,
   trigger,
   open,
   onOpenChange,
+  onCreated,
 }: {
   showIcon?: boolean;
   trigger?: ReactElement | null;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  onCreated?: (room: RoomResponse) => void;
 }) {
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const createRoom = useCreateRoom();
+  const dialogOpen = open ?? uncontrolledOpen;
+  const setDialogOpen = (nextOpen: boolean) => {
+    if (open === undefined) {
+      setUncontrolledOpen(nextOpen);
+    }
+    onOpenChange?.(nextOpen);
+    if (!nextOpen) {
+      createRoom.reset();
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
+    const form = e.currentTarget;
     const formData = new FormData(e.currentTarget);
     // console.log(formData.get("room_name"));   // { room_name: "Room r", description: "...", password: "..." }
 
-    createRoom.mutate({
-      room_name: formData.get("room_name") as string,
-      description: formData.get("description") as string,
-      password: formData.get("password") as string,
-      owner_id: USER_ID,
-    });
+    createRoom.mutate(
+      {
+        room_name: formData.get("room_name") as string,
+        description: formData.get("description") as string,
+        password: formData.get("password") as string,
+        owner_id: USER_ID,
+      },
+      {
+        onSuccess: (room) => {
+          form.reset();
+          onCreated?.(room);
+          setDialogOpen(false);
+        },
+      },
+    );
   };
 
   const triggerElement =
@@ -69,7 +93,7 @@ export default function CreateRoom({
     );
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
       {triggerElement}
       <DialogContent className="sm:max-w-sm">
         <form onSubmit={handleSubmit}>
@@ -113,8 +137,7 @@ export default function CreateRoom({
               className={"rounded-md cursor-pointer"}
               type="submit"
             >
-              {createRoom.isPending && "Creating..."}
-              Create
+              {createRoom.isPending ? "Creating..." : "Create"}
             </Button>
           </DialogFooter>
         </form>

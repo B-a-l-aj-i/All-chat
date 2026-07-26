@@ -10,7 +10,11 @@ import CreateRoom from "../CreateRoom";
 import JoinRoom from "../JoinRoom";
 import { FONT } from "./constants";
 
-export function RoomActions() {
+export function RoomActions({
+  onRoomReady,
+}: {
+  onRoomReady?: (roomName: string) => void;
+}) {
   const [createOpen, setCreateOpen] = useState(false);
   const [joinOpen, setJoinOpen] = useState(false);
   const itemClassName = `cursor-pointer rounded-md px-3 py-2 ${FONT} text-[14px] leading-[142.857%] text-[#27272B] focus:bg-[#F5F5F5]`;
@@ -52,11 +56,13 @@ export function RoomActions() {
         trigger={null}
         open={createOpen}
         onOpenChange={setCreateOpen}
+        onCreated={(room) => onRoomReady?.(room.room_name)}
       />
       <JoinRoom
         trigger={null}
         open={joinOpen}
         onOpenChange={setJoinOpen}
+        onJoinedRoom={(room) => onRoomReady?.(room.room_name)}
       />
     </>
   );

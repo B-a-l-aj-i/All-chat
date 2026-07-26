@@ -52,6 +52,7 @@ interface CreateRoomDeps {
 interface JoinRoomDeps {
   findUser(userId: string): Promise<UserRef | null>;
   findRoomByName(roomName: string): Promise<RoomRow | null>;
+  isRoomMember(roomId: string, userId: string): Promise<boolean>;
   addRoomMember(roomId: string, userId: string): Promise<void>;
 }
 
@@ -140,6 +141,19 @@ export function joinRoomHandler(deps: JoinRoomDeps) {
           401,
           "ROOM_JOIN_FAILED",
           "Room name or password is incorrect.",
+        );
+      }
+
+      const alreadyMember = await deps.isRoomMember(
+        targetRoom.id,
+        parsed.data.user_id,
+      );
+      if (alreadyMember) {
+        return sendError(
+          res,
+          409,
+          "ROOM_ALREADY_JOINED",
+          "You have already joined this room.",
         );
       }
 
