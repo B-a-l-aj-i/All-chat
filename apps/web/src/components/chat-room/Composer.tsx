@@ -1,4 +1,4 @@
-import { Mic, Paperclip, Smile } from "lucide-react";
+import { Smile } from "lucide-react";
 import { FONT, bubbleShell } from "./constants";
 
 export function Composer({
@@ -12,8 +12,8 @@ export function Composer({
 }) {
   return (
     <div className={bubbleShell}>
-      <div className="items-center flex p-3.75 relative">
-        <div className="h-[37.5px] flex w-full items-center pr-52.5 pl-[11.25px] rounded-[5.5px] overflow-clip py-[7.5px] bg-white border border-solid border-[#00000000]">
+      <div className="items-center flex relative">
+        <div className="h-14 flex w-full min-w-0 items-center pr-28 pl-3 rounded-md overflow-clip py-1 bg-white border border-solid border-[#00000000]">
           <input
             value={draft}
             onChange={(e) => onDraftChange(e.target.value)}
@@ -23,28 +23,26 @@ export function Composer({
                 onSend();
               }
             }}
-            className={`flex-1 min-w-0 bg-transparent outline-none ${FONT} text-[#0C0A09] text-[15px]/4.5 placeholder:text-[#78716C]`}
+            className={`h-full min-w-0 flex-1 bg-transparent outline-none ${FONT} text-[#27272B] text-base/5 placeholder:text-[#9D902A]`}
             placeholder="Enter message..."
+            aria-label="Message"
           />
         </div>
-        <div className="items-center flex right-3.75 absolute">
-          <div className="flex">
-            {[Smile, Paperclip, Mic].map((Icon, i) => (
-              <div
-                key={i}
-                className="items-center h-[41.25px] inline-flex w-[41.25px] justify-center rounded-full"
-              >
-                <Icon size={15} className="text-[#0C0A09] shrink-0" strokeWidth={2} />
-              </div>
-            ))}
-          </div>
+        <div className="items-center flex right-4 absolute">
+          <button
+            type="button"
+            aria-label="Add emoji"
+            className="items-center inline-flex size-9 justify-center rounded-full hover:bg-[#F5F5F5] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#27272B]/20"
+          >
+            <Smile size={16} className="text-[#27272B] shrink-0" strokeWidth={2} />
+          </button>
           <button
             type="button"
             onClick={onSend}
             disabled={!draft.trim()}
-            className="items-center h-[37.5px] flex justify-center ml-[11.25px] py-[7.5px] px-3.75 rounded-[5.5px] bg-white border border-solid border-[#E7E5E4] cursor-pointer hover:bg-[#F5F5F4] disabled:opacity-50 disabled:cursor-default"
+            className="items-center h-9 flex justify-center ml-3 py-2 px-3 rounded-md bg-white border border-solid border-[#E4E4E8] [box-shadow:#0000000D_0px_1px_2px] cursor-pointer hover:bg-[#F5F5F5] disabled:opacity-50 disabled:cursor-default transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#27272B]/20"
           >
-            <div className={`flex text-center w-max shrink-0 ${FONT} font-medium text-[#0C0A09] text-[13.125px]/[18.75px]`}>
+            <div className={`flex text-center w-max shrink-0 ${FONT} font-medium text-[#27272B] text-[14px] leading-[142.857%]`}>
               Send
             </div>
           </button>

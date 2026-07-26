@@ -11,7 +11,7 @@ export function MessageRow({ message }: { message: Message }) {
 
   return (
     <div
-      className={`mt-[22.5px] first:mt-0 flex w-full gap-3 ${mine ? "flex-row-reverse" : ""}`}
+      className={`mt-6 first:mt-0 flex w-full gap-3 ${mine ? "flex-row-reverse" : ""}`}
     >
       {/* Anonymous avatar. Owner gets a glossy gold treatment with a shine
           that sweeps across; everyone else is a solid per-user color. */}
@@ -47,7 +47,7 @@ export function MessageRow({ message }: { message: Message }) {
         <div className="inline-block max-w-160">
           <MessageBody message={message} />
         </div>
-        <span className={`mt-[3px] ${FONT} text-[#78716C] text-[11.25px]/[15px]`}>
+        <span className={`mt-1 ${FONT} text-[#9D902A] text-[12px] leading-[133.333%]`}>
           {message.time}
         </span>
       </div>

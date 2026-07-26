@@ -7,8 +7,8 @@ export function MessageBody({ message }: { message: Message }) {
     case "text":
       return (
         <div className={bubbleShell}>
-          <div className="inline-flex p-3.75">
-            <div className={`inline-block text-[15px] leading-[150%] ${FONT} text-[#0C0A09]`}>
+          <div className="inline-flex p-4">
+            <div className={`inline-block text-[16px] leading-[150%] ${FONT} text-[#27272B]`}>
               {message.text}
             </div>
           </div>

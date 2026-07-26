@@ -1,11 +1,3 @@
-/**
- * Chat room UI, ported from the Paper design export.
- * https://app.paper.design/file/01KQBT5PKKJT1N5SE4SHE6AKCT/1-0/9TQ-0
- *
- * Container: owns room selection and wires messages. The DB is the single
- * source of truth — useChats renders history, a live socket "message" just
- * triggers a refetch, and send persists via useSendChat + pings the socket.
- */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { socket } from "@/lib/socket";
@@ -93,8 +85,8 @@ export default function ChatRoom({ onLeave }: { onLeave?: () => void }) {
   };
 
   return (
-    <div className="[font-synthesis:none] h-full p-11.25 bg-[#F5F5F4] antialiased text-xs/4 overflow-hidden">
-      <div className="flex gap-7.5 h-full">
+    <div className="[font-synthesis:none] h-full p-4 bg-[#F5F5F5FA] antialiased text-xs/4 overflow-hidden">
+      <div className="flex h-full w-full min-w-0">
         <Sidebar
           rooms={rooms}
           isLoading={isRoomsLoading}

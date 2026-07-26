@@ -14,12 +14,19 @@ import { Label } from "@all-chat/ui/components/label";
 import { useJoinRoom } from "@/hooks/useJoinRoom";
 import { USER_ID } from "@/constant";
 import { UserRoundKey } from "lucide-react";
+import type { ReactElement } from "react";
 
 export default function JoinRoom({
   onJoined,
   showIcon = false,
+  trigger,
+  open,
+  onOpenChange,
 }: {
-  showIcon: boolean;
+  showIcon?: boolean;
+  trigger?: ReactElement | null;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   onJoined?: (roomId: string) => void;
 }) {
   const joinRoom = useJoinRoom();
@@ -37,11 +44,11 @@ export default function JoinRoom({
     });
   };
 
-  return (
-    <Dialog>
+  const triggerElement =
+    trigger === null ? null : (
       <DialogTrigger
         render={
-          showIcon ? (
+          trigger ?? (showIcon ? (
             <UserRoundKey
               size={21}
               className="text-[#777777] shrink-0 mr-[7.5px] cursor-pointer"
@@ -51,9 +58,14 @@ export default function JoinRoom({
             <Button variant="ghost" className="rounded-3xl p-4 cursor-pointer">
               Join Room
             </Button>
-          )
+          ))
         }
       />
+    );
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      {triggerElement}
       <DialogContent className="sm:max-w-sm">
         <form onSubmit={handleJoinRoom}>
           <DialogHeader className="mb-2">

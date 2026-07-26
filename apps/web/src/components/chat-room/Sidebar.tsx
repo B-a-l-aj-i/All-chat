@@ -1,9 +1,8 @@
-import { CirclePlus, Loader2, Search } from "lucide-react";
+import { Loader2, Search } from "lucide-react";
 import type { Room } from "@/api/getMyRooms";
 import { SidebarRoom } from "./SidebarRoom";
 import { FONT, bubbleShell } from "./constants";
-import CreateRoom from "../CreateRoom";
-import JoinRoom from "../JoinRoom";
+import { RoomActions } from "./RoomActions";
 
 export function Sidebar({
   rooms,
@@ -17,46 +16,45 @@ export function Sidebar({
   onSelect: (id: string) => void;
 }) {
   return (
-    <div className="w-90 shrink-0 h-full">
-      <div className={`flex flex-col h-full ${bubbleShell}`}>
-        <div className="flex flex-col p-[22.5px]">
-          <div className="items-center flex justify-between">
+    <aside className="w-[320px] shrink-0 h-full">
+      <div className={`flex flex-col h-full pt-6 gap-6 rounded-xl ${bubbleShell}`}>
+        <div className="grid auto-rows-min grid-cols-[1fr_auto] grid-rows-[auto_auto] items-start gap-2 px-6">
+          <div className="contents">
             <div
-              className={`text-[22.5px] [letter-spacing:-0.5625px] leading-[100%] ${FONT} font-bold text-[#0C0A09]`}
+              className={`text-[20px] leading-[140%] ${FONT} font-semibold text-[#27272B]`}
             >
-              Rooms
+              Chats
             </div>
 
-            <div className="flex gap-3">
-              <CreateRoom showIcon={true} />
-
-              <JoinRoom showIcon={true} />
+            <div className="col-start-2 row-start-1 row-end-[span_2] self-start justify-self-end">
+              <RoomActions />
+            </div>
+          </div>
+          <div className="col-start-[span_2] col-end-[span_2] mt-4 w-full">
+            <div className="items-center flex h-9 w-full rounded-md [box-shadow:#0000000D_0px_1px_2px] border border-solid border-[#D4D4DA]">
+              <div className="items-center flex justify-center order-first pl-3 gap-2 py-1.5">
+                <Search size={16} className="text-[#8A8A8A] shrink-0" strokeWidth={2} />
+              </div>
+              <div className="h-9 flex min-w-0 grow items-center pr-3 pl-2 overflow-clip py-1">
+                <input
+                  className={`h-full min-w-0 flex-1 bg-transparent outline-none ${FONT} text-[#27272B] text-sm/4.5 placeholder:text-[#27272B]`}
+                  placeholder="Chats search..."
+                  aria-label="Search chats"
+                />
+              </div>
             </div>
           </div>
         </div>
-        <div className="items-center flex py-[11.25px] px-[22.5px] relative">
-          <div className="h-[37.5px] flex w-full items-center pr-[11.25px] pl-[37.5px] rounded-[5.5px] overflow-clip py-[7.5px] bg-white border border-solid border-[#E7E5E4]">
-            <input
-              className={`flex-1 min-w-0 bg-transparent outline-none ${FONT} text-[#78716C] text-[13.125px]/4 placeholder:text-[#78716C]`}
-              placeholder="Chats search..."
-            />
-          </div>
-          <Search
-            size={15}
-            className="text-[#78716C] left-[37.5px] absolute"
-            strokeWidth={2}
-          />
-        </div>
-        <div className="flex-1 min-h-0 pt-3.75 overflow-y-auto">
+        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden border-t border-t-solid border-t-[#E4E4E8]">
           {isLoading ? (
             <div className="flex items-center justify-center py-10">
-              <Loader2 className="h-6 w-6 animate-spin text-[#78716C]" strokeWidth={2} />
+              <Loader2 className="h-6 w-6 animate-spin text-[#9D902A]" strokeWidth={2} />
             </div>
           ) : rooms.length === 0 ? (
             <div
-              className={`px-[22.5px] py-3.75 ${FONT} text-[#78716C] text-[13.125px]/[18.75px]`}
+              className={`px-6 py-4 ${FONT} text-[#9D902A] text-[14px]/[20px]`}
             >
-              No rooms yet — create one to get started.
+              No rooms yet. Create one to get started.
             </div>
           ) : (
             rooms.map((room) => (
@@ -64,7 +62,6 @@ export function Sidebar({
                 key={room.id}
                 name={room.room_name}
                 description={room.description}
-                owner_id={room.owner_id}
                 active={room.id === selectedId}
                 onClick={() => onSelect(room.id)}
               />
@@ -72,6 +69,6 @@ export function Sidebar({
           )}
         </div>
       </div>
-    </div>
+    </aside>
   );
 }

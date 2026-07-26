@@ -2,8 +2,8 @@
 // Swap /public/room-icon.svg to change it everywhere.
 export function RoomIcon() {
   return (
-    <div className="h-11.25 w-11.25 shrink-0 rounded-full bg-[#EDEBFE] flex items-center justify-center overflow-hidden">
-      <img src="/room-icon.svg" alt="" className="h-6 w-6" />
+    <div className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#F5F5F5]">
+      <img src="/room-icon.svg" alt="" className="h-5 w-5" />
     </div>
   );
 }

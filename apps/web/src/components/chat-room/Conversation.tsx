@@ -26,10 +26,12 @@ export function Conversation({
   onSend: () => void;
 }) {
   return (
-    <div className="grow flex flex-col min-w-0">
+    <div className="grow flex h-full flex-col min-w-0">
       <ConversationHeader title={title} description={description} onLeave={onLeave} />
       <MessageList messages={messages} scrollRef={scrollRef} isLoading={isLoading} />
-      <Composer draft={draft} onDraftChange={onDraftChange} onSend={onSend} />
+      <div className="px-4">
+        <Composer draft={draft} onDraftChange={onDraftChange} onSend={onSend} />
+      </div>
     </div>
   );
 }

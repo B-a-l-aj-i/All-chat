@@ -14,8 +14,19 @@ import { Input } from "@all-chat/ui/components/input";
 import { Label } from "@all-chat/ui/components/label";
 import { USER_ID } from "../constant";
 import { CirclePlus } from "lucide-react";
+import type { ReactElement } from "react";
 
-export default function CreateRoom({ showIcon = false }) {
+export default function CreateRoom({
+  showIcon = false,
+  trigger,
+  open,
+  onOpenChange,
+}: {
+  showIcon?: boolean;
+  trigger?: ReactElement | null;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}) {
   const createRoom = useCreateRoom();
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -32,23 +43,34 @@ export default function CreateRoom({ showIcon = false }) {
     });
   };
 
-  return (
-    <Dialog>
+  const triggerElement =
+    trigger === null ? null : (
       <DialogTrigger
         render={
-          showIcon ? (
-            <CirclePlus
-              size={21}
-              className="text-[#777777] shrink-0 mr-[7.5px] cursor-pointer"
-              strokeWidth={1.5}
-            />
+          trigger ?? (showIcon ? (
+            <button
+              type="button"
+              aria-label="Create room"
+              className="items-center inline-flex size-8 justify-center rounded-full gap-2 bg-white border border-solid border-[#E4E4E8] [box-shadow:#0000000D_0px_1px_2px] cursor-pointer hover:bg-[#F5F5F5] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#27272B]/20"
+            >
+              <CirclePlus
+                size={16}
+                className="text-[#27272B] shrink-0"
+                strokeWidth={2}
+              />
+            </button>
           ) : (
             <Button className="rounded-3xl p-4 cursor-pointer">
               Create Room
             </Button>
-          )
+          ))
         }
       />
+    );
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      {triggerElement}
       <DialogContent className="sm:max-w-sm">
         <form onSubmit={handleSubmit}>
           <DialogHeader className="mb-2">
