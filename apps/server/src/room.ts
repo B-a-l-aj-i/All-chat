@@ -7,7 +7,9 @@ import { user } from "@all-chat/db/schema/user";
 import { and, desc, eq, inArray, or } from "drizzle-orm";
 import {
   createRoomHandler,
+  deleteRoomHandler,
   joinRoomHandler,
+  leaveRoomHandler,
   myRoomsHandler,
 } from "./roomHandlers";
 
@@ -124,6 +126,82 @@ app.post(
         .insert(roomMembers)
         .values({ room_id: roomId, user_id: userId })
         .onConflictDoNothing();
+    },
+  }),
+);
+
+app.post(
+  "/leave-room",
+  leaveRoomHandler({
+    async findUser(userId) {
+      const rows = await db
+        .select({ id: user.id })
+        .from(user)
+        .where(eq(user.id, userId))
+        .limit(1);
+      return rows[0] ?? null;
+    },
+    async findRoom(roomId) {
+      const rows = await db
+        .select({ id: room.id, owner_id: room.owner_id })
+        .from(room)
+        .where(eq(room.id, roomId))
+        .limit(1);
+      return rows[0] ?? null;
+    },
+    async findRoomMember(roomId, userId) {
+      const rows = await db
+        .select({ room_id: roomMembers.room_id, user_id: roomMembers.user_id })
+        .from(roomMembers)
+        .where(
+          and(eq(roomMembers.room_id, roomId), eq(roomMembers.user_id, userId)),
+        )
+        .limit(1);
+      return rows[0] ?? null;
+    },
+    async removeRoomMember(roomId, userId) {
+      await db
+        .delete(roomMembers)
+        .where(
+          and(eq(roomMembers.room_id, roomId), eq(roomMembers.user_id, userId)),
+        );
+    },
+  }),
+);
+
+app.post(
+  "/delete-room",
+  deleteRoomHandler({
+    async findUser(userId) {
+      const rows = await db
+        .select({ id: user.id })
+        .from(user)
+        .where(eq(user.id, userId))
+        .limit(1);
+      return rows[0] ?? null;
+    },
+    async findRoom(roomId) {
+      const rows = await db
+        .select({ id: room.id, owner_id: room.owner_id })
+        .from(room)
+        .where(eq(room.id, roomId))
+        .limit(1);
+      return rows[0] ?? null;
+    },
+    async findRoomMember(roomId, userId) {
+      const rows = await db
+        .select({ room_id: roomMembers.room_id, user_id: roomMembers.user_id })
+        .from(roomMembers)
+        .where(
+          and(eq(roomMembers.room_id, roomId), eq(roomMembers.user_id, userId)),
+        )
+        .limit(1);
+      return rows[0] ?? null;
+    },
+    async deleteRoom(roomId) {
+      await db.delete(chats).where(eq(chats.room_id, roomId));
+      await db.delete(roomMembers).where(eq(roomMembers.room_id, roomId));
+      await db.delete(room).where(eq(room.id, roomId));
     },
   }),
 );

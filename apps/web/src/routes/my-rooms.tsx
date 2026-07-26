@@ -18,7 +18,7 @@ function RouteComponent() {
       selectedRoomName={room}
       onRoomNameChange={(roomName) => {
         navigate({
-          search: (prev) => ({ ...prev, room: roomName }),
+          search: (prev) => ({ ...prev, room: roomName || undefined }),
           replace: true,
         });
       }}

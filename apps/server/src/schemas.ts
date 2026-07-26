@@ -23,6 +23,16 @@ export const joinRoomBodySchema = z.object({
   user_id: idSchema,
 });
 
+export const leaveRoomBodySchema = z.object({
+  room_id: idSchema,
+  user_id: idSchema,
+});
+
+export const deleteRoomBodySchema = z.object({
+  room_id: idSchema,
+  user_id: idSchema,
+});
+
 export const myRoomsQuerySchema = z.object({
   userId: idSchema,
 });

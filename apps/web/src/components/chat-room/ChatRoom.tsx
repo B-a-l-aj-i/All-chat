@@ -5,6 +5,8 @@ import { USER_ID } from "@/constant";
 import { useMyRooms } from "@/hooks/useMyRooms";
 import { useChats } from "@/hooks/useChats";
 import { useSendChat } from "@/hooks/useSendChat";
+import { useLeaveRoom } from "@/hooks/useLeaveRoom";
+import { useDeleteRoom } from "@/hooks/useDeleteRoom";
 import { Conversation } from "./Conversation";
 import { Sidebar } from "./Sidebar";
 import { formatTime } from "./formatTime";
@@ -17,7 +19,7 @@ export default function ChatRoom({
 }: {
   onLeave?: () => void;
   selectedRoomName?: string;
-  onRoomNameChange?: (roomName: string) => void;
+  onRoomNameChange?: (roomName?: string) => void;
 }) {
   const { data: rooms = [], isLoading: isRoomsLoading } = useMyRooms();
   const queryClient = useQueryClient();
@@ -31,6 +33,8 @@ export default function ChatRoom({
 
   const { data: chats = [], isLoading: isChatsLoading } = useChats(selectedId);
   const sendChat = useSendChat();
+  const leaveRoom = useLeaveRoom();
+  const deleteRoom = useDeleteRoom();
 
   // Show the skeleton not only while chats fetch, but also during the gap where
   // rooms have loaded and a room is about to be auto-selected — otherwise the
@@ -97,6 +101,44 @@ export default function ChatRoom({
     setDraft("");
   };
 
+  const leaveSelectedRoom = () => {
+    if (!selectedRoom) return;
+
+    const nextRoom = rooms.find((room) => room.id !== selectedRoom.id);
+    leaveRoom.mutate(
+      { room_id: selectedRoom.id, user_id: USER_ID },
+      {
+        onSuccess: () => {
+          onRoomNameChange?.(nextRoom?.room_name);
+        },
+      },
+    );
+  };
+
+  const deleteSelectedRoom = () => {
+    if (!selectedRoom) return;
+
+    if (selectedRoom.owner_id !== USER_ID) {
+      deleteRoom.mutate({ room_id: selectedRoom.id, user_id: USER_ID });
+      return;
+    }
+
+    const confirmed = window.confirm(
+      `Delete "${selectedRoom.room_name}"? This removes the room and its messages for everyone.`,
+    );
+    if (!confirmed) return;
+
+    const nextRoom = rooms.find((room) => room.id !== selectedRoom.id);
+    deleteRoom.mutate(
+      { room_id: selectedRoom.id, user_id: USER_ID },
+      {
+        onSuccess: () => {
+          onRoomNameChange?.(nextRoom?.room_name);
+        },
+      },
+    );
+  };
+
   return (
     <div className="[font-synthesis:none] h-full p-4 bg-[#F5F5F5FA] antialiased text-xs/4 overflow-hidden">
       <div className="flex h-full w-full min-w-0">
@@ -109,7 +151,12 @@ export default function ChatRoom({
         <Conversation
           title={selectedRoom?.room_name ?? "Select a room"}
           description={selectedRoom?.description}
-          onLeave={onLeave}
+          onLeave={selectedRoom ? leaveSelectedRoom : onLeave}
+          onDelete={selectedRoom ? deleteSelectedRoom : undefined}
+          leaveError={leaveRoom.error?.message}
+          deleteError={deleteRoom.error?.message}
+          isLeaving={leaveRoom.isPending}
+          isDeleting={deleteRoom.isPending}
           messages={messages}
           scrollRef={scrollRef}
           isLoading={messagesLoading}
