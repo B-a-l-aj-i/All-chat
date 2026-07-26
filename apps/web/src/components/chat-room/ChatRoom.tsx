@@ -69,8 +69,10 @@ export default function ChatRoom({
     if (!selectedId) return;
 
     socket.emit("join-room", { room_id: selectedId, user_id: USER_ID });
-    const onMessage = () =>
+    const onMessage = () => {
       queryClient.invalidateQueries({ queryKey: ["chats", selectedId] });
+      queryClient.invalidateQueries({ queryKey: ["my-rooms"] });
+    };
     socket.on("message", onMessage);
 
     return () => {

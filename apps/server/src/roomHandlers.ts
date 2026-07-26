@@ -16,6 +16,8 @@ interface RoomRow {
   description: string | null;
   password: string;
   owner_id: string | null;
+  last_message?: string | null;
+  last_message_created_at?: Date | null;
 }
 
 interface RoomRef {
@@ -172,5 +174,7 @@ function toRoomDto(room: RoomRow) {
     room_name: room.room_name,
     description: room.description,
     owner_id: room.owner_id,
+    last_message: room.last_message ?? null,
+    last_message_created_at: room.last_message_created_at ?? null,
   };
 }

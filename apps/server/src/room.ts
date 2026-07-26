@@ -1,9 +1,10 @@
 import { app } from "./app";
 import { db } from "@all-chat/db";
+import { chats } from "@all-chat/db/schema/chats";
 import { room } from "@all-chat/db/schema/room";
 import { roomMembers } from "@all-chat/db/schema/roomMembers";
 import { user } from "@all-chat/db/schema/user";
-import { and, eq, inArray, or } from "drizzle-orm";
+import { and, desc, eq, inArray, or } from "drizzle-orm";
 import {
   createRoomHandler,
   joinRoomHandler,
@@ -22,7 +23,7 @@ app.get(
       return rows[0] ?? null;
     },
     async listRoomsForUser(userId) {
-      return db
+      const rooms = await db
         .select()
         .from(room)
         .where(
@@ -37,6 +38,22 @@ app.get(
             ),
           ),
         );
+      return Promise.all(
+        rooms.map(async (roomRow) => {
+          const lastMessages = await db
+            .select({ text: chats.text, created_at: chats.created_at })
+            .from(chats)
+            .where(eq(chats.room_id, roomRow.id))
+            .orderBy(desc(chats.created_at))
+            .limit(1);
+
+          return {
+            ...roomRow,
+            last_message: lastMessages[0]?.text ?? null,
+            last_message_created_at: lastMessages[0]?.created_at ?? null,
+          };
+        }),
+      );
     },
   }),
 );

@@ -61,7 +61,9 @@ export function Sidebar({
               <SidebarRoom
                 key={room.id}
                 name={room.room_name}
-                description={room.description}
+                ownerId={room.owner_id}
+                lastMessage={room.last_message}
+                lastMessageCreatedAt={room.last_message_created_at}
                 active={room.room_name === selectedRoomName}
                 onClick={() => onSelect?.(room.room_name)}
               />

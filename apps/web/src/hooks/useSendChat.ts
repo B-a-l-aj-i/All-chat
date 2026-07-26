@@ -10,6 +10,9 @@ export function useSendChat() {
       queryClient.invalidateQueries({
         queryKey: ["chats", variables.room_id],
       });
+      queryClient.invalidateQueries({
+        queryKey: ["my-rooms"],
+      });
     },
   });
 }

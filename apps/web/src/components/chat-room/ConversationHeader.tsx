@@ -4,6 +4,7 @@ import { FONT } from "./constants";
 
 export function ConversationHeader({
   title,
+  description,
   onLeave,
 }: {
   title: string;
@@ -12,11 +13,18 @@ export function ConversationHeader({
 }) {
   return (
     <div className="relative flex min-h-10 w-full items-center justify-center px-4">
-      <div className="flex items-center gap-4">
+      <div className="flex items-start gap-4">
         <RoomIcon />
-        <span className={`text-[14px] leading-[142.857%] ${FONT} font-semibold text-[#27272B]`}>
-          {title}
-        </span>
+        <div className="flex max-w-sm flex-col">
+          <span className={`text-[14px] leading-[142.857%] ${FONT} font-semibold text-[#27272B]`}>
+            {title}
+          </span>
+          {description ? (
+            <span className={`${FONT} text-[12px] leading-[133.333%] text-[#27272B] truncate`}>
+              {description}
+            </span>
+          ) : null}
+        </div>
       </div>
 
       <button

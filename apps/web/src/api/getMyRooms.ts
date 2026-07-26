@@ -5,6 +5,8 @@ export interface Room {
   room_name: string;
   description: string | null;
   owner_id: string | null;
+  last_message: string | null;
+  last_message_created_at: string | null;
 }
 
 interface ApiResponse<T> {
