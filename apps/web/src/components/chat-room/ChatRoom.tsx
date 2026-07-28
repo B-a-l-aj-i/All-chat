@@ -4,12 +4,13 @@ import { socket } from "@/lib/socket";
 import { USER_ID } from "@/constant";
 import { useMyRooms } from "@/hooks/useMyRooms";
 import { useChats } from "@/hooks/useChats";
-import { useSendChat } from "@/hooks/useSendChat";
 import { useLeaveRoom } from "@/hooks/useLeaveRoom";
 import { useDeleteRoom } from "@/hooks/useDeleteRoom";
 import { Conversation } from "./Conversation";
 import { Sidebar } from "./Sidebar";
 import { formatTime } from "./formatTime";
+import type { Chat } from "@/api/getChats";
+import type { Room } from "@/api/getMyRooms";
 import type { Message } from "./types";
 
 export default function ChatRoom({
@@ -32,7 +33,6 @@ export default function ChatRoom({
   const selectedId = selectedRoom?.id ?? null;
 
   const { data: chats = [], isLoading: isChatsLoading } = useChats(selectedId);
-  const sendChat = useSendChat();
   const leaveRoom = useLeaveRoom();
   const deleteRoom = useDeleteRoom();
 
@@ -66,16 +66,33 @@ export default function ChatRoom({
     onRoomNameChange?.(rooms[0].room_name);
   }, [rooms, selectedRoomName, selectedRoom, onRoomNameChange]);
 
-  // Join the selected room's socket channel. A live "message" from another
-  // member just invalidates the query so history refetches (DB = source of
-  // truth). Cleanup leaves the room + removes the listener on switch/unmount.
+  // Join the selected room's socket channel. History is fetched once on mount
+  // (useChats); after that a live "message" carries the full row, which we
+  // append to the cache — no refetch. Cleanup leaves the room + removes the
+  // listener on switch/unmount.
   useEffect(() => {
     if (!selectedId) return;
 
     socket.emit("join-room", { room_id: selectedId, user_id: USER_ID });
-    const onMessage = () => {
-      queryClient.invalidateQueries({ queryKey: ["chats", selectedId] });
-      queryClient.invalidateQueries({ queryKey: ["my-rooms"] });
+    const onMessage = (msg: Chat) => {
+      if (msg.room_id !== selectedId) return;
+      queryClient.setQueryData<Chat[]>(["chats", selectedId], (old = []) => [
+        ...old,
+        msg,
+      ]);
+      // Patch the sidebar preview in the cache instead of refetching /my-rooms
+      // on every message. Server keeps room order stable, so no reorder needed.
+      queryClient.setQueriesData<Room[]>({ queryKey: ["my-rooms"] }, (old) =>
+        old?.map((r) =>
+          r.id === msg.room_id
+            ? {
+                ...r,
+                last_message: msg.text,
+                last_message_created_at: msg.created_at,
+              }
+            : r,
+        ),
+      );
     };
     socket.on("message", onMessage);
 
@@ -94,9 +111,8 @@ export default function ChatRoom({
   const send = () => {
     const text = draft.trim();
     if (!text || !selectedId) return;
-    // Persist (invalidates ["chats", roomId] on success so we see it), then
-    // ping the room so other members refetch.
-    sendChat.mutate({ room_id: selectedId, user_id: USER_ID, text });
+    // Single write path: the server persists this and echoes back the saved
+    // row over "message", which our listener appends. No HTTP, no refetch.
     socket.emit("message", { room_id: selectedId, user_id: USER_ID, text });
     setDraft("");
   };

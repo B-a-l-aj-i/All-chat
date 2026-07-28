@@ -16,5 +16,13 @@ export type Message = MessageBase &
     | { kind: "grid"; images: string[]; extra?: number }
   );
 
-// Server payload for the "message" event (see apps/server/src/index.ts).
-export type IncomingMessage = { text: string; at: number };
+// Server payload for the "message" event: the full saved chat row
+// (see ChatBroadcast in apps/server/src/socketHandlers.ts).
+export type IncomingMessage = {
+  id: string;
+  room_id: string;
+  user_id: string;
+  username: string;
+  text: string;
+  created_at: string;
+};
