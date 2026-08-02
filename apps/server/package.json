@@ -21,6 +21,8 @@
     "dotenv": "catalog:",
     "drizzle-orm": "^0.45.2",
     "express": "^5.2.1",
+    "ipaddr.js": "^2.4.0",
+    "link-preview-js": "^4.0.4",
     "socket.io": "^4.8.3",
     "zod": "catalog:"
   },

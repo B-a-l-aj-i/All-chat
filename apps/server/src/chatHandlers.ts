@@ -22,6 +22,7 @@ interface ChatMessage {
   user_id: string;
   username?: string;
   text: string;
+  content_json: string | null;
   created_at: Date;
 }
 
@@ -50,6 +51,7 @@ interface SendChatDeps extends AccessDeps {
     room_id: string;
     user_id: string;
     text: string;
+    content_json?: string | null;
   }): Promise<ChatMessage>;
 }
 

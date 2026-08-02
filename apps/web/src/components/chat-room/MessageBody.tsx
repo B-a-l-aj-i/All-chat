@@ -1,6 +1,7 @@
 import { File, Play } from "lucide-react";
 import { FONT, bubbleShell } from "./constants";
 import type { Message } from "./types";
+import { RichMessageContent } from "./RichMessageContent";
 
 export function MessageBody({ message }: { message: Message }) {
   switch (message.kind) {
@@ -9,7 +10,10 @@ export function MessageBody({ message }: { message: Message }) {
         <div className={bubbleShell}>
           <div className="inline-flex p-4">
             <div className={`inline-block text-[16px] leading-[150%] ${FONT} text-[#27272B]`}>
-              {message.text}
+              <RichMessageContent
+                contentJson={message.content_json}
+                fallbackText={message.text}
+              />
             </div>
           </div>
         </div>

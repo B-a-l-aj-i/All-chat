@@ -1,52 +1,259 @@
-import { Smile } from "lucide-react";
-import { FONT, bubbleShell } from "./constants";
+import { useEffect, useRef, useState } from "react";
+import { useEditor } from "@tiptap/react";
+import { Send } from "lucide-react";
+import { bubbleShell, FONT } from "./constants";
+import { buildComposerPayload, type ComposerPayload, type RichTextDoc } from "./composerState";
+import { createComposerExtensions } from "./composerExtensions";
+import { clearDraft, loadDraft, loadEnterSends, saveDraft, saveEnterSends } from "./draftStorage";
+import { FormattingToolbar } from "./FormattingToolbar";
+import { RichTextEditor, type ComposerEditor } from "./RichTextEditor";
+import { EmojiControl } from "./EmojiControl";
+import { fetchLinkPreview, firstPreviewUrl, type LinkPreview } from "./linkPreview";
+import { LinkPreviewCard } from "./LinkPreviewCard";
+import { USER_ID } from "@/constant";
+
+const EMPTY_DOCUMENT: RichTextDoc = {
+  type: "doc",
+  content: [{ type: "paragraph" }],
+};
 
 export function Composer({
-  draft,
-  onDraftChange,
+  roomId,
+  disabled = false,
   onSend,
 }: {
-  draft: string;
-  onDraftChange: (value: string) => void;
-  onSend: () => void;
+  roomId: string | null;
+  disabled?: boolean;
+  onSend: (payload: ComposerPayload) => Promise<boolean>;
 }) {
+  const [enterSends, setEnterSends] = useState(loadEnterSends);
+  const [isEmpty, setIsEmpty] = useState(true);
+  const [plainText, setPlainText] = useState("");
+  const [linkPreview, setLinkPreview] = useState<LinkPreview | null>(null);
+  const [dismissedPreviewUrl, setDismissedPreviewUrl] = useState<string | null>(null);
+  const [isSending, setIsSending] = useState(false);
+  const editorRef = useRef<ComposerEditor | null>(null);
+  const onSendRef = useRef(onSend);
+  const roomIdRef = useRef(roomId);
+  const enterSendsRef = useRef(enterSends);
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingDraftRef = useRef<{ roomId: string; doc: RichTextDoc } | null>(null);
+  const suppressDraftSaveRef = useRef(false);
+  const isSendingRef = useRef(false);
+  const disabledRef = useRef(disabled);
+
+  onSendRef.current = onSend;
+  roomIdRef.current = roomId;
+  enterSendsRef.current = enterSends;
+  disabledRef.current = disabled;
+
+  async function submit(current: ComposerEditor) {
+    const activeRoomId = roomIdRef.current;
+    if (!activeRoomId || isSendingRef.current) {
+      return;
+    }
+
+    const payload = buildComposerPayload(
+      current.getJSON() as RichTextDoc,
+      current.getText({ blockSeparator: "\n" }),
+    );
+    if (!payload) {
+      return;
+    }
+
+    isSendingRef.current = true;
+    setIsSending(true);
+    current.setEditable(false);
+
+    try {
+      const saved = await onSendRef.current(payload);
+      if (!saved) {
+        return;
+      }
+
+      if (saveTimerRef.current) {
+        clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
+      pendingDraftRef.current = null;
+      clearDraft(activeRoomId);
+
+      const stillActive =
+        !current.isDestroyed && editorRef.current === current && roomIdRef.current === activeRoomId;
+      if (stillActive) {
+        suppressDraftSaveRef.current = true;
+        current.commands.clearContent();
+        suppressDraftSaveRef.current = false;
+        setIsEmpty(true);
+        setPlainText("");
+        setLinkPreview(null);
+        setDismissedPreviewUrl(null);
+      }
+    } finally {
+      isSendingRef.current = false;
+      setIsSending(false);
+      if (!current.isDestroyed && editorRef.current === current) {
+        current.setEditable(!disabledRef.current && !!roomIdRef.current);
+      }
+    }
+  }
+
+  const editor = useEditor(
+    {
+      extensions: createComposerExtensions(),
+      content: roomId ? (loadDraft(roomId) ?? EMPTY_DOCUMENT) : EMPTY_DOCUMENT,
+      editable: !disabled && !!roomId,
+      immediatelyRender: false,
+      editorProps: {
+        attributes: {
+          "aria-label": "Message",
+          "aria-multiline": "true",
+          role: "textbox",
+          class: `${FONT} min-h-14 max-h-44 overflow-y-auto px-3 py-2.5 text-[15px] leading-6 text-[#27272B] outline-none`,
+        },
+        handleKeyDown: (_view, event) => {
+          const current = editorRef.current;
+          if (!current || event.key !== "Enter" || event.isComposing) {
+            return false;
+          }
+
+          if (current.view.dom.getAttribute("aria-expanded") === "true") {
+            return false;
+          }
+
+          const modifier = event.metaKey || event.ctrlKey;
+          if (
+            (enterSendsRef.current && !event.shiftKey && !modifier) ||
+            (!enterSendsRef.current && modifier)
+          ) {
+            event.preventDefault();
+            void submit(current);
+            return true;
+          }
+
+          return false;
+        },
+      },
+      onCreate: ({ editor: current }) => {
+        setIsEmpty(current.isEmpty);
+        setPlainText(current.getText({ blockSeparator: "\n" }));
+      },
+      onUpdate: ({ editor: current }) => {
+        setIsEmpty(current.isEmpty);
+        setPlainText(current.getText({ blockSeparator: "\n" }));
+        const activeRoomId = roomIdRef.current;
+        if (!activeRoomId || suppressDraftSaveRef.current) {
+          return;
+        }
+        const pending = {
+          roomId: activeRoomId,
+          doc: current.getJSON() as RichTextDoc,
+        };
+        pendingDraftRef.current = pending;
+        if (saveTimerRef.current) {
+          clearTimeout(saveTimerRef.current);
+        }
+        saveTimerRef.current = setTimeout(() => {
+          saveDraft(pending.roomId, pending.doc);
+          if (pendingDraftRef.current === pending) {
+            pendingDraftRef.current = null;
+          }
+          saveTimerRef.current = null;
+        }, 250);
+      },
+      onDestroy: () => {
+        if (saveTimerRef.current) {
+          clearTimeout(saveTimerRef.current);
+          saveTimerRef.current = null;
+        }
+        const pending = pendingDraftRef.current;
+        if (pending) {
+          saveDraft(pending.roomId, pending.doc);
+          pendingDraftRef.current = null;
+        }
+      },
+    },
+    [roomId, disabled],
+  );
+
+  editorRef.current = editor;
+
+  useEffect(() => {
+    setIsEmpty(editor?.isEmpty ?? true);
+  }, [editor]);
+
+  const previewUrl = firstPreviewUrl(plainText);
+
+  useEffect(() => {
+    if (!previewUrl || dismissedPreviewUrl === previewUrl) {
+      setLinkPreview(null);
+      return;
+    }
+
+    const controller = new AbortController();
+    setLinkPreview(null);
+    const timer = setTimeout(() => {
+      const activeRoomId = roomIdRef.current;
+      if (!activeRoomId) {
+        return;
+      }
+      fetchLinkPreview(previewUrl, activeRoomId, USER_ID, controller.signal)
+        .then((preview) => {
+          if (!controller.signal.aborted) {
+            setLinkPreview(preview);
+          }
+        })
+        .catch(() => {
+          // Unfurls are optional; a failed preview must never block composing.
+        });
+    }, 400);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [previewUrl, dismissedPreviewUrl]);
+
+  if (!editor) {
+    return <div className={`${bubbleShell} h-24 animate-pulse`} aria-hidden="true" />;
+  }
+
+  const updateEnterSends = (value: boolean) => {
+    setEnterSends(value);
+    saveEnterSends(value);
+  };
+
   return (
-    <div className={bubbleShell}>
-      <div className="items-center flex relative">
-        <div className="h-14 flex w-full min-w-0 items-center pr-28 pl-3 rounded-md overflow-clip py-1 bg-white border border-solid border-[#00000000]">
-          <input
-            value={draft}
-            onChange={(e) => onDraftChange(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                onSend();
-              }
-            }}
-            className={`h-full min-w-0 flex-1 bg-transparent outline-none ${FONT} text-[#27272B] text-base/5 placeholder:text-[#9D902A]`}
-            placeholder="Enter message..."
-            aria-label="Message"
-          />
-        </div>
-        <div className="items-center flex right-4 absolute">
-          <button
-            type="button"
-            aria-label="Add emoji"
-            className="items-center inline-flex size-9 justify-center rounded-full hover:bg-[#F5F5F5] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#27272B]/20"
-          >
-            <Smile size={16} className="text-[#27272B] shrink-0" strokeWidth={2} />
-          </button>
-          <button
-            type="button"
-            onClick={onSend}
-            disabled={!draft.trim()}
-            className="items-center h-9 flex justify-center ml-3 py-2 px-3 rounded-md bg-white border border-solid border-[#E4E4E8] [box-shadow:#0000000D_0px_1px_2px] cursor-pointer hover:bg-[#F5F5F5] disabled:opacity-50 disabled:cursor-default transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#27272B]/20"
-          >
-            <div className={`flex text-center w-max shrink-0 ${FONT} font-medium text-[#27272B] text-[14px] leading-[142.857%]`}>
-              Send
-            </div>
-          </button>
-        </div>
+    <div className={`${bubbleShell} overflow-visible`}>
+      <FormattingToolbar
+        editor={editor}
+        enterSends={enterSends}
+        onEnterSendsChange={updateEnterSends}
+        emojiControl={<EmojiControl editor={editor} />}
+      />
+      <RichTextEditor editor={editor} />
+      {linkPreview ? (
+        <LinkPreviewCard
+          preview={linkPreview}
+          onDismiss={() => {
+            setDismissedPreviewUrl(previewUrl);
+            setLinkPreview(null);
+          }}
+        />
+      ) : null}
+      <div className="flex items-center justify-between border-t border-[#EFEFF1] px-2 py-1.5">
+        <span className={`px-1 ${FONT} text-[11px] text-[#8B8B93]`}>
+          {enterSends ? "Shift+Enter for a new line" : "⌘/Ctrl+Enter to send"}
+        </span>
+        <button
+          type="button"
+          onClick={() => void submit(editor)}
+          disabled={disabled || !roomId || isEmpty || isSending}
+          className={`inline-flex h-8 items-center gap-1.5 rounded-md border border-[#D8D5C5] bg-[#F4F1DF] px-3 ${FONT} text-[13px] font-medium text-[#514A16] shadow-sm outline-none transition-colors hover:bg-[#ECE6C6] focus-visible:ring-2 focus-visible:ring-[#9D902A]/30 disabled:cursor-default disabled:opacity-40`}
+        >
+          <Send size={13} />
+          Send
+        </button>
       </div>
     </div>
   );

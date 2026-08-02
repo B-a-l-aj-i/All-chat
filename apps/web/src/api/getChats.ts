@@ -6,6 +6,7 @@ export interface Chat {
   user_id: string;
   username: string;
   text: string;
+  content_json: string | null;
   created_at: string;
 }
 

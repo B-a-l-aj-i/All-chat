@@ -14,8 +14,15 @@ export interface ChatBroadcast {
   user_id: string;
   username: string;
   text: string;
+  content_json: string | null;
   created_at: string;
 }
+
+export type MessageAcknowledgement =
+  | { ok: true; message: ChatBroadcast }
+  | { ok: false; error: { code: string; message: string } };
+
+type AcknowledgeMessage = (response: MessageAcknowledgement) => void;
 
 interface UserRef {
   id: string;
@@ -72,23 +79,29 @@ export function createSocketHandlers(deps: SocketDeps) {
       socket.leave(roomId);
     },
 
-    async message(socket: SocketLike, payload: unknown) {
+    async message(socket: SocketLike, payload: unknown, acknowledge?: AcknowledgeMessage) {
       const parsed = parseInput(sendChatBodySchema, payload);
       if (!parsed.ok) {
-        emitRoomError(socket, "VALIDATION_ERROR", "Invalid message payload.");
+        rejectMessage(socket, acknowledge, "VALIDATION_ERROR", "Invalid message payload.");
         return;
       }
 
       const access = await ensureRoomAccess(parsed.data.room_id, parsed.data.user_id, deps);
       if (!access.ok) {
-        emitRoomError(socket, access.error.code, access.error.message);
+        rejectMessage(socket, acknowledge, access.error.code, access.error.message);
         return;
       }
 
-      const saved = await deps.createChat(parsed.data);
-      // Others in the room, then echo to the sender — together = whole room.
-      socket.to(parsed.data.room_id).emit("message", saved);
-      socket.emit("message", saved);
+      try {
+        const saved = await deps.createChat(parsed.data);
+        // Others in the room, then echo to the sender — together = whole room.
+        socket.to(parsed.data.room_id).emit("message", saved);
+        socket.emit("message", saved);
+        acknowledge?.({ ok: true, message: saved });
+      } catch (error) {
+        console.error("Could not persist socket message.", error);
+        rejectMessage(socket, acknowledge, "CHAT_CREATE_FAILED", "Could not save message.");
+      }
     },
   };
 }
@@ -104,4 +117,14 @@ async function ensureRoomAccess(roomId: string, userId: string, deps: SocketDeps
 
 function emitRoomError(socket: SocketLike, code: string, message: string) {
   socket.emit("room-error", { error: { code, message } });
+}
+
+function rejectMessage(
+  socket: SocketLike,
+  acknowledge: AcknowledgeMessage | undefined,
+  code: string,
+  message: string,
+) {
+  emitRoomError(socket, code, message);
+  acknowledge?.({ ok: false, error: { code, message } });
 }

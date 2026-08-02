@@ -16,6 +16,7 @@ export const chats = sqliteTable("chats", {
     .notNull()
     .references(() => user.id),
   text: text("text").notNull(),
+  content_json: text("content_json"),
   created_at: integer("created_at", { mode: "timestamp" })
     .notNull()
     .$defaultFn(() => new Date()),
