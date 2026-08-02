@@ -3,6 +3,7 @@ import { Composer } from "./Composer";
 import { ConversationHeader } from "./ConversationHeader";
 import { MessageList } from "./MessageList";
 import type { Message } from "./types";
+import type { ComposerPayload } from "./composerState";
 
 export function Conversation({
   title,
@@ -16,8 +17,7 @@ export function Conversation({
   messages,
   scrollRef,
   isLoading,
-  draft,
-  onDraftChange,
+  roomId,
   onSend,
 }: {
   title: string;
@@ -31,9 +31,8 @@ export function Conversation({
   messages: Message[];
   scrollRef: RefObject<HTMLDivElement | null>;
   isLoading?: boolean;
-  draft: string;
-  onDraftChange: (value: string) => void;
-  onSend: () => void;
+  roomId: string | null;
+  onSend: (payload: ComposerPayload) => Promise<boolean>;
 }) {
   return (
     <div className="grow flex h-full flex-col min-w-0">
@@ -49,7 +48,7 @@ export function Conversation({
       />
       <MessageList messages={messages} scrollRef={scrollRef} isLoading={isLoading} />
       <div className="px-4">
-        <Composer draft={draft} onDraftChange={onDraftChange} onSend={onSend} />
+        <Composer roomId={roomId} disabled={!roomId} onSend={onSend} />
       </div>
     </div>
   );

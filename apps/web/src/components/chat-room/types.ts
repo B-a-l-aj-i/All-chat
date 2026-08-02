@@ -9,7 +9,7 @@ type MessageBase = {
 
 export type Message = MessageBase &
   (
-    | { kind: "text"; text: string }
+    | { kind: "text"; text: string; content_json?: string | null }
     | { kind: "file"; name: string }
     | { kind: "video"; src: string; duration: string }
     | { kind: "audio" }
@@ -24,5 +24,6 @@ export type IncomingMessage = {
   user_id: string;
   username: string;
   text: string;
+  content_json: string | null;
   created_at: string;
 };

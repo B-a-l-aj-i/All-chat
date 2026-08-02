@@ -46,6 +46,7 @@ app.get(
           user_id: chats.user_id,
           username: user.username,
           text: chats.text,
+          content_json: chats.content_json,
           created_at: chats.created_at,
         })
         .from(chats)

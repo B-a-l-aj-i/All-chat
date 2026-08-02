@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { socket } from "@/lib/socket";
 import { USER_ID } from "@/constant";
@@ -12,6 +12,7 @@ import { formatTime } from "./formatTime";
 import type { Chat } from "@/api/getChats";
 import type { Room } from "@/api/getMyRooms";
 import type { Message } from "./types";
+import type { ComposerPayload } from "./composerState";
 
 export default function ChatRoom({
   onLeave,
@@ -25,11 +26,9 @@ export default function ChatRoom({
   const { data: rooms = [], isLoading: isRoomsLoading } = useMyRooms();
   const queryClient = useQueryClient();
 
-  const [draft, setDraft] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  const selectedRoom =
-    rooms.find((room) => room.room_name === selectedRoomName) ?? null;
+  const selectedRoom = rooms.find((room) => room.room_name === selectedRoomName) ?? null;
   const selectedId = selectedRoom?.id ?? null;
 
   const { data: chats = [], isLoading: isChatsLoading } = useChats(selectedId);
@@ -39,8 +38,7 @@ export default function ChatRoom({
   // Show the skeleton not only while chats fetch, but also during the gap where
   // rooms have loaded and a room is about to be auto-selected — otherwise the
   // "No messages yet" empty state flashes for a frame and the layout jumps.
-  const messagesLoading =
-    isRoomsLoading || isChatsLoading || (rooms.length > 0 && !selectedId);
+  const messagesLoading = isRoomsLoading || isChatsLoading || (rooms.length > 0 && !selectedId);
 
   // Persisted history → the UI Message shape.
   const messages = useMemo<Message[]>(
@@ -52,6 +50,7 @@ export default function ChatRoom({
         user_id: c.user_id,
         username: c.username,
         text: c.text,
+        content_json: c.content_json,
         time: formatTime(new Date(c.created_at).getTime()),
       })),
     [chats, selectedRoom],
@@ -76,10 +75,7 @@ export default function ChatRoom({
     socket.emit("join-room", { room_id: selectedId, user_id: USER_ID });
     const onMessage = (msg: Chat) => {
       if (msg.room_id !== selectedId) return;
-      queryClient.setQueryData<Chat[]>(["chats", selectedId], (old = []) => [
-        ...old,
-        msg,
-      ]);
+      queryClient.setQueryData<Chat[]>(["chats", selectedId], (old = []) => [...old, msg]);
       // Patch the sidebar preview in the cache instead of refetching /my-rooms
       // on every message. Server keeps room order stable, so no reorder needed.
       queryClient.setQueriesData<Room[]>({ queryKey: ["my-rooms"] }, (old) =>
@@ -108,13 +104,22 @@ export default function ChatRoom({
     if (el) el.scrollTop = el.scrollHeight;
   }, [messages]);
 
-  const send = () => {
-    const text = draft.trim();
-    if (!text || !selectedId) return;
-    // Single write path: the server persists this and echoes back the saved
-    // row over "message", which our listener appends. No HTTP, no refetch.
-    socket.emit("message", { room_id: selectedId, user_id: USER_ID, text });
-    setDraft("");
+  const send = (payload: ComposerPayload): Promise<boolean> => {
+    if (!selectedId || !socket.connected) return Promise.resolve(false);
+
+    return new Promise((resolve) => {
+      socket.timeout(5_000).emit(
+        "message",
+        {
+          room_id: selectedId,
+          user_id: USER_ID,
+          text: payload.text,
+          content_json: payload.content_json,
+        },
+        (error: Error | null, response?: { ok: boolean }) =>
+          resolve(!error && response?.ok === true),
+      );
+    });
   };
 
   const leaveSelectedRoom = () => {
@@ -176,8 +181,7 @@ export default function ChatRoom({
           messages={messages}
           scrollRef={scrollRef}
           isLoading={messagesLoading}
-          draft={draft}
-          onDraftChange={setDraft}
+          roomId={selectedId}
           onSend={send}
         />
       </div>

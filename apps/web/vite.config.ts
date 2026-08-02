@@ -1,9 +1,8 @@
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite-plus";
 
-export default defineConfig({
+export default {
   server: {
     port: 3000,
   },
@@ -18,4 +17,4 @@ export default defineConfig({
     }),
     react(),
   ],
-});
+};
