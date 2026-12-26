@@ -5,7 +5,7 @@
   <img src="docs/image.png" alt="All Chat screenshot" width="720" />
 </p>
 
-**All Chat** is a web-based chat app with a built-in AI assistant. A React
+**All Chat** is a web-based chat app. A React
 frontend talks to an Express API that streams responses from Google Gemini,
 with user data stored in SQLite via Drizzle. It's a TypeScript monorepo.
 
