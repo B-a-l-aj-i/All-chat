@@ -2,7 +2,7 @@
 
 <!-- Add your screenshot/banner below. Drop the file in docs/ and update the path. -->
 <p align="center">
-  <img src="docs/image.png" alt="All Chat screenshot" width="720" />
+<img width="1903" height="926" alt="image" src="https://github.com/user-attachments/assets/b5936ec3-0a5b-49ce-815b-6590ddea43a3" />
 </p>
 
 **All Chat** is a web-based chat app. A React
