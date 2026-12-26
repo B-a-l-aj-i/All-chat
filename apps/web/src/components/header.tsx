@@ -63,7 +63,7 @@ export default function Header() {
                   delay={200}
                   closeDelay={100}
                   render={
-                    <Button className="rounded-2xl cursor-pointer" variant="ghost" />
+                    <Button className="rounded-2xl cursor-pointer text-base" variant="ghost" />
                   }
                 >
                   {label}
@@ -78,7 +78,7 @@ export default function Header() {
               </HoverCard>
             ) : (
               <a key={label} href={href}>
-                <Button className="rounded-2xl cursor-pointer" variant="ghost">
+                <Button className="rounded-2xl cursor-pointer text-base" variant="ghost">
                   {label}
                 </Button>
               </a>
@@ -94,7 +94,7 @@ export default function Header() {
                 render={
                   <Button
                     variant="default"
-                    className="rounded-2xl cursor-not-allowed"
+                    className="rounded-2xl cursor-not-allowed text-base"
                   />
                 }
               >
@@ -107,7 +107,7 @@ export default function Header() {
                 render={
                   <Button
                     variant="ghost"
-                    className="rounded-2xl cursor-not-allowed"
+                    className="rounded-2xl cursor-not-allowed text-base"
                   />
                 }
               >

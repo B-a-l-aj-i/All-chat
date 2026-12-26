@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import ChatRoom from "@/components/chat-room";
+import { HeroPreview } from "@/components/HeroPreview";
 import CreateRoom from "@/components/CreateRoom";
 import JoinRoom from "@/components/JoinRoom";
 import { socket } from "@/lib/socket";
@@ -64,6 +65,7 @@ function HomeComponent() {
           </Button> */}
           <JoinRoom onJoined={setRoomId} />
         </div>
+        <HeroPreview />
       </div>
     </main>
   );
